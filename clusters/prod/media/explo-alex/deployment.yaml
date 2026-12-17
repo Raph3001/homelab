@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: explo-alex
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: explo-alex
+  template:
+    metadata:
+      labels:
+        app: explo-alex
+    spec:
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: navidrome-alex
+              topologyKey: kubernetes.io/hostname
+      tolerations:
+        - key: "node.kubernetes.io/not-ready"
+          operator: "Exists"
+          effect: "NoExecute"
+          tolerationSeconds: 30
+        - key: "node.kubernetes.io/unreachable"
+          operator: "Exists"
+          effect: "NoExecute"
+          tolerationSeconds: 30
+      containers:
+        - name: explo
+          image: ghcr.io/lumepart/explo:v1.2.0
+          env:
+            - name: TZ
+              value: Europe/Vienna
+            - name: WEB_UI
+              value: "true"
+            - name: WEB_ADDR
+              value: ":7288"
+            - name: WEB_DATA_PATH
+              value: /opt/explo/config/
+            - name: WEB_ENV_PATH
+              value: /opt/explo/config/.env
+          envFrom:
+            - secretRef:
+                name: explo-alex
+          ports:
+            - name: http
+              containerPort: 7288
+          readinessProbe:
+            httpGet:
+              path: /api/ui/setup-status
+              port: http
+            periodSeconds: 10
+          volumeMounts:
+            - name: config
+              mountPath: /opt/explo/config
+            - name: music
+              mountPath: /data
+              subPath: explo
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: explo-alex-config
+        - name: music
+          persistentVolumeClaim:
+            claimName: music-alex
