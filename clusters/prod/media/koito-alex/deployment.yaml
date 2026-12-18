@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   name: koito-alex
 spec:
-  replicas: 1
+  replicas: 0
   strategy:
     type: Recreate
   selector:
@@ -20,9 +20,13 @@ spec:
           env:
             - name: KOITO_SUBSONIC_URL
               value: https://navidrome-alex.raphael-bader.com
+            - name: KOITO_ENABLE_LBZ_RELAY
+              value: "true"
+            - name: KOITO_LBZ_RELAY_URL
+              value: "https://api.listenbrainz.org/1"
           envFrom:
             - secretRef:
-                name: koito-alex
+                name: koito-alex 
           ports:
             - name: http
               containerPort: 4110
